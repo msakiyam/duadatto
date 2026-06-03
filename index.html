@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Duadatto – Synchronized Style Evolution</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+    
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #0a0a0a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
+      overflow: hidden;
+    }
+
+    .content-area {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+    }
+
+    .content-area::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    .content-area::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .content-area::-webkit-scrollbar-thumb {
+      background: #333;
+      border-radius: 10px;
+    }
+
+    .tab-content {
+      display: none;
+      opacity: 0;
+      transition: opacity 0.3s ease-in-out;
+      width: 100%;
+    }
+
+    .tab-content.active {
+      display: flex;
+      opacity: 1;
+      min-height: 100%;
+    }
+
+    .bottom-nav {
+      display: flex;
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 70px;
+      background: rgba(15, 15, 15, 0.95);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
+      z-index: 100;
+    }
+
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      color: #666;
+      transition: all 0.3s ease;
+      border: none;
+      background: none;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-btn.active {
+      color: #fff;
+      text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+    }
+
+    .nav-icon {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    /* Camera Modal */
+    .camera-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.95);
+      z-index: 1000;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .camera-modal.active {
+      display: flex;
+    }
+
+    .camera-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #cameraStream {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #cameraCanvas {
+      display: none;
+    }
+
+    .camera-controls {
+      position: absolute;
+      bottom: 30px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      z-index: 1001;
+    }
+
+    .camera-btn {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: white;
+      border: 3px solid #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      transition: all 0.2s ease;
+      box-shadow: 0 10px 40px rgba(255, 255, 255, 0.2);
+    }
+
+    .camera-btn:active {
+      transform: scale(0.9);
+    }
+
+    .camera-btn.cancel {
+      width: 50px;
+      height: 50px;
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #fff;
+      font-size: 24px;
+    }
+
+    /* Loading Overlay */
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(10px);
+      z-index: 2000;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 30px;
+    }
+
+    .loading-overlay.active {
+      display: flex;
+    }
+
+    .spinner {
+      width: 60px;
+      height: 60px;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      border-top: 3px solid #fff;
+      border-radius: 50%;
+      animation: spin 1.5s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      color: #fff;
+      font-size: 16px;
+      text-align: center;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      max-width: 280px;
+    }
+
+    /* Drag & Drop Zone */
+    .upload-zone {
+      border: 2px dashed rgba(255, 255, 255, 0.3);
+      border-radius: 16px;
+      padding: 30px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: rgba(255, 255, 255, 0.02);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .upload-zone:hover {
+      border-color: rgba(255, 255, 255, 0.5);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .upload-zone.dragover {
+      border-color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+    }
+
+    .upload-icon {
+      font-size: 36px;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .upload-text {
+      color: #999;
+      font-size: 14px;
+      margin: 10px 0 0 0;
+    }
+
+    /* Magic Button */
+    .magic-button {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #fff 0%, #f0f0f0 100%);
+      color: #000;
+      box-shadow: 0 8px 32px rgba(255, 255, 255, 0.1);
+      text-transform: uppercase;
+    }
+
+    .magic-button:active {
+      transform: scale(0.98);
+    }
+
+    /* Video Split Screen */
+    .video-split-container {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      gap: 0;
+    }
+
+    .video-half {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .video-stream {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      -webkit-transform: scaleX(-1);
+      transform: scaleX(-1);
+    }
+
+    .video-placeholder {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #666;
+      font-size: 14px;
+      position: relative;
+    }
+
+    /* Glassmorphism Badge */
+    .style-badge {
+      position: absolute;
+      top: 20px;
+      right: 15px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      padding: 8px 14px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 50;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      background: #0f0;
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.2); }
+    }
+
+    .suggestion-badge {
+      position: absolute;
+      bottom: 20px;
+      left: 15px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 16px;
+      padding: 10px 14px;
+      color: #fff;
+      font-size: 11px;
+      max-width: 200px;
+      z-index: 50;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      animation: slideIn 3s ease-in-out infinite;
+    }
+
+    @keyframes slideIn {
+      0%, 100% { opacity: 0; transform: translateX(-20px); }
+      10%, 90% { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Product Tiles */
+    .products-section {
+      padding: 20px 15px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .products-title {
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 15px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .products-scroll {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 5px;
+    }
+
+    .products-scroll::-webkit-scrollbar {
+      height: 3px;
+    }
+
+    .products-scroll::-webkit-scrollbar-thumb {
+      background: #333;
+      border-radius: 3px;
+    }
+
+    .product-tile {
+      min-width: 140px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      overflow: hidden;
+      scroll-snap-align: start;
+      transition: all 0.3s ease;
+    }
+
+    .product-tile:active {
+      transform: scale(0.98);
+    }
+
+    .product-image {
+      width: 100%;
+      aspect-ratio: 1;
+      background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #666;
+      font-size: 40px;
+    }
+
+    .product-info {
+      padding: 10px;
+      text-align: center;
+    }
+
+    .product-name {
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .product-price {
+      color: #999;
+      font-size: 11px;
+      margin-bottom: 8px;
+    }
+
+    .buy-btn {
+      width: 100%;
+      padding: 6px;
+      background: #fff;
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .buy-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Card Styling */
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .card-title {
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .card-image {
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #666;
+      font-size: 48px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .card-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      letter-spacing: 0.5px;
+    }
+
+    .action-btn:active {
+      background: rgba(255, 255, 255, 0.15);
+      transform: scale(0.98);
+    }
+
+    /* Thumbnail */
+    .thumbnail {
+      width: 100%;
+      aspect-ratio: 1;
+      background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #666;
+      font-size: 36px;
+      margin-top: 12px;
+      overflow: hidden;
+    }
+
+    .thumbnail img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #uploadInput, #cameraInput {
+      display: none;
+    }
+
+    /* Content padding for nav */
+    .content-area {
+      padding-bottom: 90px;
+    }
+
+    /* Responsive */
+    @media (max-height: 600px) {
+      .nav-btn {
+        font-size: 11px;
+      }
+      .card {
+        padding: 16px;
+        margin-bottom: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Tab 1: Style Matcher -->
+    <div id="tab-style-matcher" class="tab-content active" style="flex-direction: column;">
+      <div class="content-area">
+        <div class="p-4">
+          <!-- My Look Card -->
+          <div class="card">
+            <h2 class="card-title">My Look</h2>
+            <div class="card-image" id="myLookPlaceholder">📸</div>
+            <div id="myLookThumbnail" class="thumbnail" style="display: none;"></div>
+            <button class="action-btn" id="captureOutfitBtn">+ Capture My Outfit</button>
+          </div>
+
+          <!-- Partner's Preview Card -->
+          <div class="card">
+            <h2 class="card-title">Partner's Preview</h2>
+            <div class="upload-zone" id="dropZone">
+              <span class="upload-icon">📷</span>
+              <div class="upload-text">Drag & drop or tap<br>to upload partner photo</div>
+            </div>
+            <div id="partnerImageContainer" style="display: none;">
+              <div class="card-image" style="margin: 16px 0 0 0;">
+                <img id="partnerImage" src="" alt="Partner Photo" style="width: 100%; height: 100%; object-fit: cover;">
+              </div>
+            </div>
+            <input type="file" id="uploadInput" accept="image/*">
+          </div>
+
+          <!-- Magic Style Match Button -->
+          <div style="padding: 0 0 20px 0;">
+            <button class="magic-button" id="magicMatchBtn">✨ Magic Style Match</button>
+          </div>
+
+          <!-- Match Result Section -->
+          <div id="matchResultSection" style="display: none;">
+            <div class="card">
+              <h2 class="card-title">Your Match</h2>
+              <div class="card-image">
+                <img id="matchResultImage" src="" alt="Match Result" style="width: 100%; height: 100%; object-fit: cover;">
+              </div>
+            </div>
+
+            <!-- Complete the Look Section -->
+            <div class="products-section">
+              <h3 class="products-title">Complete the Look</h3>
+              <div class="products-scroll">
+                <div class="product-tile">
+                  <div class="product-image">👕</div>
+                  <div class="product-info">
+                    <div class="product-name">Silk Blouse</div>
+                    <div class="product-price">$189</div>
+                    <button class="buy-btn">Buy Match</button>
+                  </div>
+                </div>
+                <div class="product-tile">
+                  <div class="product-image">👖</div>
+                  <div class="product-info">
+                    <div class="product-name">Tapered Pants</div>
+                    <div class="product-price">$245</div>
+                    <button class="buy-btn">Buy Match</button>
+                  </div>
+                </div>
+                <div class="product-tile">
+                  <div class="product-image">👠</div>
+                  <div class="product-info">
+                    <div class="product-name">Leather Heels</div>
+                    <div class="product-price">$320</div>
+                    <button class="buy-btn">Buy Match</button>
+                  </div>
+                </div>
+                <div class="product-tile">
+                  <div class="product-image">💼</div>
+                  <div class="product-info">
+                    <div class="product-name">Structured Bag</div>
+                    <div class="product-price">$450</div>
+                    <button class="buy-btn">Buy Match</button>
+                  </div>
+                </div>
+                <div class="product-tile">
+                  <div class="product-image">⌚</div>
+                  <div class="product-info">
+                    <div class="product-name">Minimal Watch</div>
+                    <div class="product-price">$295</div>
+                    <button class="buy-btn">Buy Match</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Live Video Sync -->
+    <div id="tab-video-sync" class="tab-content" style="flex-direction: column;">
+      <div class="video-split-container">
+        <!-- User Camera (Top Half) -->
+        <div class="video-half">
+          <video id="userCamera" class="video-stream" playsinline autoplay muted></video>
+          <div class="style-badge">
+            <span class="pulse-dot"></span>
+            <span>Style Harmony: 94%</span>
+          </div>
+          <div class="suggestion-badge" id="suggestion1">✨ Try pairing with a structured blazer</div>
+        </div>
+
+        <!-- Partner Camera (Bottom Half) -->
+        <div class="video-half">
+          <div class="video-placeholder">
+            <div style="text-align: center;">
+              <div style="font-size: 32px; margin-bottom: 10px;">📞</div>
+              <div>Awaiting partner connection...</div>
+            </div>
+          </div>
+          <div class="style-badge">
+            <span class="pulse-dot"></span>
+            <span>Sync Quality: 98%</span>
+          </div>
+          <div class="suggestion-badge" id="suggestion2">💫 Accessorize with minimalist jewelry</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Camera Modal -->
+    <div class="camera-modal" id="cameraModal">
+      <div class="camera-container">
+        <video id="cameraStream" playsinline autoplay muted></video>
+        <canvas id="cameraCanvas"></canvas>
+        <div class="camera-controls">
+          <button class="camera-btn cancel" id="cameraCloseBtn">✕</button>
+          <button class="camera-btn" id="cameraSnapBtn">⭕</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="spinner"></div>
+      <div class="loading-text">Duadatto AI is digitally tailoring<br>matching clothes onto your partner...</div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+      <button class="nav-btn active" data-tab="style-matcher">
+        <div class="nav-icon">✨</div>
+        <span>Style Matcher</span>
+      </button>
+      <button class="nav-btn" data-tab="video-sync">
+        <div class="nav-icon">📹</div>
+        <span>Live Video Sync</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ========== STATE MANAGEMENT ==========
+    const state = {
+      currentTab: 'style-matcher',
+      cameraStream: null,
+      partnerImage: null,
+      suggestions: [
+        '✨ Try pairing with a structured blazer',
+        '💫 Accessorize with minimalist jewelry',
+        '🎨 Consider neutral tones for balance',
+        '👔 Layer with a lightweight cardigan',
+        '✨ Add texture with linen fabrics'
+      ]
+    };
+
+    // ========== TAB NAVIGATION ==========
+    const navButtons = document.querySelectorAll('.nav-btn');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tabName = btn.dataset.tab;
+        switchTab(tabName);
+      });
+    });
+
+    function switchTab(tabName) {
+      // Update nav buttons
+      navButtons.forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('active');
+        }
+      });
+
+      // Update tab contents
+      tabContents.forEach(tab => {
+        tab.classList.remove('active');
+      });
+
+      const activeTab = document.getElementById(`tab-${tabName}`);
+      if (activeTab) {
+        activeTab.classList.add('active');
+      }
+
+      state.currentTab = tabName;
+
+      // Initialize video stream if switching to video sync
+      if (tabName === 'video-sync') {
+        initializeUserCamera();
+      } else {
+        stopUserCamera();
+      }
+    }
+
+    // ========== CAMERA CAPTURE ==========
+    const captureOutfitBtn = document.getElementById('captureOutfitBtn');
+    const cameraModal = document.getElementById('cameraModal');
+    const cameraStream = document.getElementById('cameraStream');
+    const cameraCanvas = document.getElementById('cameraCanvas');
+    const cameraSnapBtn = document.getElementById('cameraSnapBtn');
+    const cameraCloseBtn = document.getElementById('cameraCloseBtn');
+    const myLookPlaceholder = document.getElementById('myLookPlaceholder');
+    const myLookThumbnail = document.getElementById('myLookThumbnail');
+
+    captureOutfitBtn.addEventListener('click', openCameraModal);
+    cameraCloseBtn.addEventListener('click', closeCameraModal);
+    cameraSnapBtn.addEventListener('click', snapPhoto);
+
+    async function openCameraModal() {
+      cameraModal.classList.add('active');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: 'user',
+            width: { ideal: 1080 },
+            height: { ideal: 1920 }
+          },
+          audio: false
+        });
+        cameraStream.srcObject = stream;
+        state.cameraStream = stream;
+      } catch (error) {
+        console.error('Camera error:', error);
+        alert('Unable to access camera. Please check permissions.');
+        closeCameraModal();
+      }
+    }
+
+    function closeCameraModal() {
+      cameraModal.classList.remove('active');
+      if (state.cameraStream) {
+        state.cameraStream.getTracks().forEach(track => track.stop());
+        state.cameraStream = null;
+      }
+      cameraStream.srcObject = null;
+    }
+
+    function snapPhoto() {
+      const context = cameraCanvas.getContext('2d');
+      cameraCanvas.width = cameraStream.videoWidth;
+      cameraCanvas.height = cameraStream.videoHeight;
+      
+      context.save();
+      context.scale(-1, 1);
+      context.drawImage(cameraStream, -cameraCanvas.width, 0);
+      context.restore();
+
+      const photoData = cameraCanvas.toDataURL('image/jpeg', 0.9);
+      
+      // Display thumbnail
+      myLookPlaceholder.style.display = 'none';
+      myLookThumbnail.style.display = 'flex';
+      myLookThumbnail.innerHTML = `<img src="${photoData}" alt="My Outfit">`;
+
+      closeCameraModal();
+    }
+
+    // ========== FILE UPLOAD & DRAG DROP ==========
+    const dropZone = document.getElementById('dropZone');
+    const uploadInput = document.getElementById('uploadInput');
+    const partnerImageContainer = document.getElementById('partnerImageContainer');
+    const partnerImage = document.getElementById('partnerImage');
+
+    dropZone.addEventListener('click', () => uploadInput.click());
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragover');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleImageUpload(files[0]);
+      }
+    });
+
+    uploadInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleImageUpload(e.target.files[0]);
+      }
+    });
+
+    function handleImageUpload(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.partnerImage = e.target.result;
+        partnerImage.src = state.partnerImage;
+        dropZone.style.display = 'none';
+        partnerImageContainer.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ========== MAGIC STYLE MATCH ==========
+    const magicMatchBtn = document.getElementById('magicMatchBtn');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const matchResultSection = document.getElementById('matchResultSection');
+    const matchResultImage = document.getElementById('matchResultImage');
+
+    magicMatchBtn.addEventListener('click', async () => {
+      if (!state.partnerImage) {
+        alert('Please upload a partner photo first!');
+        return;
+      }
+
+      // Show loading overlay
+      loadingOverlay.classList.add('active');
+
+      // Simulate 4-second AI processing
+      await new Promise(resolve => setTimeout(resolve, 4000));
+
+      // Generate beautiful gradient mock image
+      const mockCanvas = document.createElement('canvas');
+      mockCanvas.width = 600;
+      mockCanvas.height = 800;
+      const ctx = mockCanvas.getContext('2d');
+
+      // Create luxury gradient background
+      const gradient = ctx.createLinearGradient(0, 0, 600, 800);
+      gradient.addColorStop(0, '#1a1a2e');
+      gradient.addColorStop(0.5, '#0f3460');
+      gradient.addColorStop(1, '#16213e');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 600, 800);
+
+      // Draw stylized outfit silhouette with fashion elements
+      ctx.fillStyle = '#e0e0e0';
+      ctx.beginPath();
+      ctx.ellipse(300, 150, 60, 70, 0, 0, Math.PI * 2);
+      ctx.fill(); // Head
+
+      ctx.fillRect(250, 220, 100, 180); // Torso
+      ctx.fillRect(220, 400, 50, 180); // Left leg
+      ctx.fillRect(330, 400, 50, 180); // Right leg
+
+      // Add accessories
+      ctx.fillStyle = '#ffd700';
+      ctx.beginPath();
+      ctx.arc(350, 250, 15, 0, Math.PI * 2);
+      ctx.fill(); // Gold accent
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 24px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('AI Styled Look', 300, 650);
+      ctx.font = '16px Arial';
+      ctx.fillStyle = '#cccccc';
+      ctx.fillText('Perfectly Coordinated Match', 300, 680);
+
+      const mockImageData = mockCanvas.toDataURL('image/jpeg', 0.95);
+
+      // Hide loading
+      loadingOverlay.classList.remove('active');
+
+      // Show result
+      matchResultImage.src = mockImageData;
+      matchResultSection.style.display = 'block';
+
+      // Scroll to results
+      const contentArea = document.querySelector('.content-area');
+      setTimeout(() => {
+        contentArea.scrollTop = contentArea.scrollHeight;
+      }, 100);
+    });
+
+    // ========== LIVE VIDEO SYNC ==========
+    const userCamera = document.getElementById('userCamera');
+
+    async function initializeUserCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: 'user',
+            width: { ideal: 1080 },
+            height: { ideal: 1920 }
+          },
+          audio: false
+        });
+        userCamera.srcObject = stream;
+      } catch (error) {
+        console.error('User camera error:', error);
+        userCamera.srcObject = null;
+      }
+    }
+
+    function stopUserCamera() {
+      if (userCamera.srcObject) {
+        userCamera.srcObject.getTracks().forEach(track => track.stop());
+        userCamera.srcObject = null;
+      }
+    }
+
+    // ========== SUGGESTION ROTATION ==========
+    function rotateSuggestions() {
+      const badges = document.querySelectorAll('.suggestion-badge');
+      let index = 0;
+
+      setInterval(() => {
+        badges.forEach(badge => {
+          const suggestions = state.suggestions;
+          badge.textContent = suggestions[index % suggestions.length];
+        });
+        index++;
+      }, 3000);
+    }
+
+    // ========== INITIALIZATION ==========
+    rotateSuggestions();
+
+    // Prevent zoom on double tap (iOS)
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) {
+        e.preventDefault();
+      }
+      lastTouchEnd = now;
+    }, false);
+
+    // Status bar style (iOS)
+    if (navigator.userAgent.includes('iPhone')) {
+      document.documentElement.style.setProperty('--safe-area-inset-top', 'env(safe-area-inset-top)');
+    }
+  </script>
+</body>
+</html>
